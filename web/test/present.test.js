@@ -127,6 +127,7 @@ test('fix throttle and manual coordinates', () => {
   assert.equal(parseCoordinate('-122.4194'), -122.4194);
   assert.equal(parseCoordinate('12abc'), null);
   assert.equal(parseCoordinate(''), null);
+  assert.equal(parseCoordinate('37,7749'), 37.7749);
 });
 
 test('settings normalize text size and manual mode', () => {
@@ -136,6 +137,7 @@ test('settings normalize text size and manual mode', () => {
     manualLat: '',
     manualLon: '',
     showDebug: false,
+    language: 'auto',
   });
   assert.equal(normalizeSettings({ textScale: 'xlarge', mode: 'manual', showDebug: true }).textScale, 'xlarge');
   assert.equal(normalizeSettings({ textScale: 'huge' }).textScale, 'default');

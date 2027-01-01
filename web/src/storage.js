@@ -34,12 +34,16 @@ export const TEXT_SCALES = [
 export function normalizeSettings(value) {
   const raw = value && typeof value === 'object' ? value : {};
   const known = TEXT_SCALES.some((scale) => scale.id === raw.textScale);
+  const language = raw.language === 'en' || raw.language === 'es' || raw.language === 'auto'
+    ? raw.language
+    : 'auto';
   return {
     textScale: known ? raw.textScale : 'default',
     mode: raw.mode === 'manual' ? 'manual' : 'device',
     manualLat: typeof raw.manualLat === 'string' ? raw.manualLat : '',
     manualLon: typeof raw.manualLon === 'string' ? raw.manualLon : '',
     showDebug: raw.showDebug === true,
+    language,
   };
 }
 
@@ -47,18 +51,20 @@ export function textScaleValue(id) {
   return TEXT_SCALES.find((scale) => scale.id === id)?.value ?? 1;
 }
 
-export function loadSettings() {
+export function loadSettings(storage = browserStorage()) {
+  if (!storage) return normalizeSettings(null);
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = storage.getItem(SETTINGS_KEY);
     return normalizeSettings(raw ? JSON.parse(raw) : null);
   } catch {
     return normalizeSettings(null);
   }
 }
 
-export function saveSettings(settings) {
+export function saveSettings(settings, storage = browserStorage()) {
+  if (!storage) return;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings)));
+    storage.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings)));
   } catch {
     // Private mode can reject storage. The clock still runs.
   }
