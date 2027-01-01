@@ -144,6 +144,7 @@ a {
   color: var(--muted);
   font-size: max(0.8125rem, calc(clamp(0.8125rem, 4.2cqi, 1rem) * var(--text-scale)));
   letter-spacing: 0.14em;
+  overflow-wrap: break-word;
   text-transform: uppercase;
 }
 
@@ -187,7 +188,8 @@ a {
   color: var(--accent);
   font-size: calc(clamp(0.95rem, 5.5cqi, 1.45rem) * var(--text-scale));
   line-height: 1.35;
-  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .stat-civil,
@@ -210,6 +212,7 @@ a {
   color: var(--muted);
   font: inherit;
   font-size: max(1rem, calc(clamp(1rem, 4.4cqi, 1.35rem) * var(--text-scale)));
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -248,7 +251,8 @@ a {
   color: var(--sun);
   font-size: max(1rem, calc(clamp(1rem, 4.4cqi, 1.35rem) * var(--text-scale)));
   line-height: 1.4;
-  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .daylight {
@@ -257,7 +261,8 @@ a {
   color: var(--sun);
   font-size: max(1rem, calc(clamp(1rem, 4cqi, 1.25rem) * var(--text-scale)));
   line-height: 1.35;
-  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .daylight-change {
@@ -266,7 +271,8 @@ a {
   color: var(--muted);
   font-size: max(0.875rem, calc(clamp(0.875rem, 3.6cqi, 1.05rem) * var(--text-scale)));
   line-height: 1.35;
-  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .engine {
@@ -282,6 +288,7 @@ a {
   font-size: max(16px, calc(15px * var(--text-scale)));
   font-weight: 700;
   letter-spacing: 0.04em;
+  overflow-wrap: break-word;
   text-align: center;
   text-transform: uppercase;
 }
@@ -307,6 +314,7 @@ a {
   color: var(--warning);
   font: inherit;
   font-size: max(16px, calc(16px * var(--text-scale)));
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -453,6 +461,7 @@ a {
   gap: 12px;
   min-height: 48px;
   color: var(--solar);
+  overflow-wrap: break-word;
 }
 
 .scale-option input {

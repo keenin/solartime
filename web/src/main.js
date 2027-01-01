@@ -39,14 +39,17 @@ import {
   saveDayTotalCsv,
   saveLastFix,
   saveSettings,
-  TEXT_SCALES,
   textScaleValue,
 } from './storage.js';
 import { drawSunArc } from './sun-arc.js';
 import { registerServiceWorker } from './sw-client.js';
-import { WEB_VERSION_LABEL } from './version.js';
-
-const INVALID_LOCATION = 'Enter latitude −90 to 90 and longitude −180 to 180';
+import {
+  activeLanguageCode,
+  activeLocale,
+  applyLanguageChoice,
+  t,
+} from './i18n.js';
+import { WEB_VERSION } from './version.js';
 
 const engine = new SolarEngine();
 const dayTotal = new SolarDayTotal();
@@ -100,14 +103,16 @@ const dom = {
   version: document.querySelector('#web-version'),
 };
 
-dom.version.textContent = WEB_VERSION_LABEL;
-
+applyLanguage();
 applyTextScale(settings.textScale);
 dom.latitude.value = settings.manualLat;
 dom.longitude.value = settings.manualLon;
 dom.showEngine.checked = showDebug;
 for (const input of document.querySelectorAll('input[name="text-scale"]')) {
   input.checked = input.value === settings.textScale;
+}
+for (const input of document.querySelectorAll('input[name="language"]')) {
+  input.checked = input.value === settings.language;
 }
 
 let manual = null;
@@ -159,6 +164,20 @@ for (const input of document.querySelectorAll('input[name="text-scale"]')) {
     render();
   });
 }
+for (const input of document.querySelectorAll('input[name="language"]')) {
+  input.addEventListener('change', () => {
+    if (!input.checked) return;
+    settings.language = input.value;
+    saveSettings(settings);
+    applyLanguage();
+    render();
+  });
+}
+window.addEventListener('languagechange', () => {
+  if (settings.language !== 'auto') return;
+  applyLanguage();
+  render();
+});
 
 dom.solar.addEventListener('pointerdown', () => {
   window.clearTimeout(holdTimer);
@@ -268,6 +287,8 @@ function render() {
     dayTotal: historyReady ? dayTotal : pendingWindow,
     engine,
     timeZone: undefined,
+    language: activeLanguageCode(),
+    locale: activeLocale(),
   });
   paint(view);
   syncLocationUpdates(view);
@@ -281,7 +302,7 @@ function paint(view) {
   dom.velocity.textContent = view.solarVelocityText;
   if (historyReady) {
     dom.running.textContent = view.runningTotalText;
-    dom.running.setAttribute('aria-label', view.runningTotalText || 'Solar day length');
+    dom.running.setAttribute('aria-label', view.runningTotalText || t('solarDayLength'));
   }
   dom.eot.textContent = view.eotText;
   dom.offset.textContent = view.civilOffsetText;
@@ -408,7 +429,7 @@ function onFixError(error) {
     permission = 'denied';
     providerUnavailable = false;
     if (location.source !== 'manual') manualEditorOpen = true;
-    else dom.error.textContent = 'Location permission is blocked for this site. Enter coordinates, or allow location and try again.';
+    else dom.error.textContent = t('locationBlocked');
   } else if (error && error.code === 2) {
     providerUnavailable = true;
     if (location.source !== 'manual') manualEditorOpen = true;
@@ -420,7 +441,7 @@ function applyManualLocation() {
   const latitude = parseCoordinate(dom.latitude.value);
   const longitude = parseCoordinate(dom.longitude.value);
   if (latitude == null || longitude == null || !isValidLatitude(latitude) || !isValidLongitude(longitude)) {
-    dom.error.textContent = INVALID_LOCATION;
+    dom.error.textContent = t('invalidLocation');
     return;
   }
   dom.error.textContent = '';
@@ -498,6 +519,26 @@ function closeSettings() {
   dom.settingsDrawer.setAttribute('aria-hidden', 'true');
   dom.settingsButton.setAttribute('aria-expanded', 'false');
   dom.settingsButton.focus();
+}
+
+function applyLanguage() {
+  const language = applyLanguageChoice(settings.language, navigator.language);
+  document.documentElement.lang = language;
+  document.title = t('appName');
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute('content', t('metaDescription'));
+  const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (appleTitle) appleTitle.setAttribute('content', t('appName'));
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.getAttribute('data-i18n'));
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.getAttribute('data-i18n-aria')));
+  }
+  for (const element of document.querySelectorAll('[data-i18n-placeholder]')) {
+    element.setAttribute('placeholder', t(element.getAttribute('data-i18n-placeholder')));
+  }
+  dom.version.textContent = t('webVersion', { version: WEB_VERSION });
 }
 
 function applyTextScale(id) {

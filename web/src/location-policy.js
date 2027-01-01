@@ -73,7 +73,7 @@ const LATITUDE_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 const LONGITUDE_RE = LATITUDE_RE;
 
 export function parseCoordinate(text) {
-  const trimmed = String(text ?? '').trim();
+  const trimmed = String(text ?? '').trim().replace(',', '.');
   if (!LATITUDE_RE.test(trimmed) && !LONGITUDE_RE.test(trimmed)) return null;
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : null;

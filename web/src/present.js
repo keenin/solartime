@@ -23,6 +23,7 @@ import {
   formatSolarDayLength,
   sunTimesText,
 } from './format.js';
+import { t } from './i18n.js';
 import { gpsIntervalMillis } from './location-policy.js';
 import { normalizeLastFix } from './storage.js';
 
@@ -45,6 +46,8 @@ export function renderView({
   dayTotal,
   engine = new SolarEngine(),
   timeZone,
+  language = 'en',
+  locale,
 }) {
   const gpsAllowed = permission === 'granted';
   const status = locationStatus(location, permission, providerUnavailable, gpsAllowed);
@@ -54,7 +57,7 @@ export function renderView({
     status === 'denied' ||
     status === 'unavailable' ||
     manualEditorOpen;
-  const { text: regularTimeText, localSeconds } = civilClock(now, timeZone);
+  const { text: regularTimeText, localSeconds } = civilClock(now, timeZone, language, locale);
   const interval = gpsIntervalMillis(location.speedMps);
 
   if (!location.hasFix) {
@@ -65,11 +68,11 @@ export function renderView({
       runningTotalText: '',
       eotText: '',
       civilOffsetText: '',
-      locationText: locationMessage(status),
+      locationText: locationMessage(status, language),
       sunTimesText: '',
       daylightText: '',
       daylightChangeText: '',
-      engineStatusText: 'Engine: waiting',
+      engineStatusText: t('engineWaiting', {}, language),
       showEngineStatus: showDebug,
       polar: false,
       locationStatus: status,
@@ -84,7 +87,7 @@ export function renderView({
       sunsetFraction: null,
       polarDay: false,
       polarNight: false,
-      solarClockContentDescription: 'Solar time unavailable',
+      solarClockContentDescription: t('solarTimeUnavailable', {}, language),
       sunArcContentDescription: '',
       showSunArc: false,
     };
@@ -93,20 +96,23 @@ export function renderView({
   const data = engine.calculate(location.latitude, location.longitude, location.eastSpeedMps, now);
   dayTotal.record(now, data.longitudeOffsetSeconds);
   const runningTotalSeconds = dayTotal.totalSeconds(now, data.longitudeOffsetSeconds);
-  const solarText = formatHms(data.solarTimeSeconds, true);
+  const solarText = formatHms(data.solarTimeSeconds, true, language, locale);
 
   return {
     regularTimeText,
     solarTimeText: solarText,
-    solarVelocityText: `Solar velocity ${formatFixed(data.solarVelocity, 5)}x`,
-    runningTotalText: formatSolarDayLength(runningTotalSeconds),
-    eotText: `Equation of time ${formatFixed(data.eotSeconds / 60, 1, { signed: true })} min`,
-    civilOffsetText: civilOffsetMessage(wrapSignedSeconds(localSeconds - data.solarTimeSeconds)),
-    locationText: locationFixText(location),
-    sunTimesText: sunTimesText(data, timeZone),
-    daylightText: daylightDarknessText(data),
-    daylightChangeText: daylightChangeVersusYesterday(engine, location, now, data),
-    engineStatusText: `Engine: ${formatFixed(1000 / UI_PERIOD_MS, 0)} Hz · GPS ${formatFixed(1000 / interval, 1)} Hz`,
+    solarVelocityText: t('solarVelocity', { value: formatFixed(data.solarVelocity, 5, { language, locale }) }, language),
+    runningTotalText: formatSolarDayLength(runningTotalSeconds, language, locale),
+    eotText: t('equationOfTime', { value: formatFixed(data.eotSeconds / 60, 1, { signed: true, language, locale }) }, language),
+    civilOffsetText: civilOffsetMessage(wrapSignedSeconds(localSeconds - data.solarTimeSeconds), language, locale),
+    locationText: locationFixText(location, language, locale),
+    sunTimesText: sunTimesText(data, timeZone, language, locale),
+    daylightText: daylightDarknessText(data, language, locale),
+    daylightChangeText: daylightChangeVersusYesterday(engine, location, now, data, language, locale),
+    engineStatusText: t('engineStatus', {
+      ui: formatFixed(1000 / UI_PERIOD_MS, 0, { language, locale }),
+      gps: formatFixed(1000 / interval, 1, { language, locale }),
+    }, language),
     showEngineStatus: showDebug,
     polar: data.isPolarDampened,
     locationStatus: status,
@@ -121,13 +127,13 @@ export function renderView({
     sunsetFraction: data.sunsetSolarSeconds == null ? null : data.sunsetSolarSeconds / SECONDS_PER_DAY,
     polarDay: data.isPolarDay,
     polarNight: data.isPolarNight,
-    solarClockContentDescription: `Apparent solar time ${formatHms(data.solarTimeSeconds, false)}`,
-    sunArcContentDescription: `Sun altitude ${formatFixed(data.sunAltitudeDeg, 0)} degrees`,
+    solarClockContentDescription: t('apparentSolarTimeAria', { time: formatHms(data.solarTimeSeconds, false, language, locale) }, language),
+    sunArcContentDescription: t('sunAltitude', { value: formatFixed(data.sunAltitudeDeg, 0, { language, locale }) }, language),
     showSunArc: status === 'gps' || status === 'manual' || status === 'stale',
   };
 }
 
-function daylightChangeVersusYesterday(engine, location, now, today) {
+function daylightChangeVersusYesterday(engine, location, now, today, language, locale) {
   if (today.daylightSeconds == null) return '';
   const yesterday = engine.calculate(
     location.latitude,
@@ -136,7 +142,7 @@ function daylightChangeVersusYesterday(engine, location, now, today) {
     now - SECONDS_PER_DAY * 1000,
   );
   if (yesterday.daylightSeconds == null) return '';
-  return formatDaylightChange(today.daylightSeconds - yesterday.daylightSeconds);
+  return formatDaylightChange(today.daylightSeconds - yesterday.daylightSeconds, language, locale);
 }
 
 function locationStatus(location, permission, providerUnavailable, gpsAllowed) {
@@ -152,26 +158,32 @@ function locationStatus(location, permission, providerUnavailable, gpsAllowed) {
   return 'waiting';
 }
 
-function locationMessage(status) {
+function locationMessage(status, language) {
   if (status === 'need' || status === 'denied') {
-    return 'Location permission needed — tap to allow, or enter coordinates';
+    return t('locationNeeded', {}, language);
   }
-  if (status === 'unavailable') return 'Location unavailable — enter coordinates';
-  if (status === 'waiting') return 'Waiting for GPS…';
+  if (status === 'unavailable') return t('locationUnavailable', {}, language);
+  if (status === 'waiting') return t('waitingGps', {}, language);
   return '';
 }
 
-function locationFixText(location) {
-  const pair = formatCoordinatePair(location.latitude, location.longitude);
-  if (location.source === 'manual') return `Manual ${pair}`;
+function locationFixText(location, language, locale) {
+  const pair = formatCoordinatePair(location.latitude, location.longitude, language, locale);
+  if (location.source === 'manual') return t('manualLocation', { pair }, language);
   if (location.stale) {
     if (location.accuracyM != null) {
-      return `Last known (stale) ${pair}  ±${formatFixed(location.accuracyM, 0)} m`;
+      return t('lastKnownStaleAccuracy', {
+        pair,
+        accuracy: formatFixed(location.accuracyM, 0, { language, locale }),
+      }, language);
     }
-    return `Last known (stale) ${pair}`;
+    return t('lastKnownStale', { pair }, language);
   }
   if (location.accuracyM != null) {
-    return `${pair}  ±${formatFixed(location.accuracyM, 0)} m`;
+    return t('accuracySuffix', {
+      pair,
+      accuracy: formatFixed(location.accuracyM, 0, { language, locale }),
+    }, language);
   }
   return pair;
 }
